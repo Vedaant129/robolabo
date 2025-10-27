@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Add Project — RoboLabo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header small">
+    <div class="brand">
+      <h1>RoboLabo — Add Project</h1>
+      <p class="tagline small">Submit a project — it will be pending until approved by the admin.</p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-signin-2" class="btn outline">Sign In with Google</button>
+      <a class="btn outline" href="index.html">Back</a>
+    </div>
+  </header>
+
+  <main class="container narrow">
+    <section class="form-card">
+      <h2>Project Submission</h2>
+      <form id="project-form">
+        <label>Project Title
+          <input required name="title" placeholder="e.g. ESP8266 LED Handshake" />
+        </label>
+
+        <label>Short description (one line)
+          <input required name="shortDesc" maxlength="120" />
+        </label>
+
+        <label>Full description / Steps (markdown allowed)
+          <textarea required name="fullDesc" rows="8"></textarea>
+        </label>
+
+        <label>Components (comma separated)
+          <input name="components" placeholder="ESP8266, LED, Resistor, Breadboard" />
+        </label>
+
+        <label>Difficulty
+          <select name="difficulty">
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+        </label>
+
+        <label>GitHub URL (optional)
+          <input name="github" type="url" placeholder="https://github.com/your/repo" />
+        </label>
+
+        <label>Youtube / Demo URL (optional)
+          <input name="demo" type="url" placeholder="https://youtube.com/..." />
+        </label>
+
+        <label>Preview image (optional)
+          <input id="image-input" name="image" type="file" accept="image/*" />
+        </label>
+
+        <div class="form-row">
+          <button type="submit" class="btn primary">Submit Project</button>
+          <span id="form-status" class="muted"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer small">
+    <div>© 2025 RoboLabo</div>
+  </footer>
+
+  <script type="module" src="firebase.js"></script>
+  <script type="module">
+    import { auth, googleSignIn, signOutUser, currentUser, saveProjectSubmission } from './firebase.js';
+
+    const form = document.getElementById('project-form');
+    const statusEl = document.getElementById('form-status');
+    const signInBtn = document.getElementById('btn-signin-2');
+
+    signInBtn.addEventListener('click', async () => {
+      await googleSignIn();
+      const user = currentUser();
+      if (user) signInBtn.textContent = 'Signed: ' + (user.displayName || user.email);
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      statusEl.textContent = 'Preparing submission...';
+      const fd = new FormData(form);
+      const doc = {
+        title: fd.get('title'),
+        shortDesc: fd.get('shortDesc'),
+        fullDesc: fd.get('fullDesc'),
+        components: fd.get('components') ? fd.get('components').split(',').map(s => s.trim()) : [],
+        difficulty: fd.get('difficulty'),
+        github: fd.get('github') || '',
+        demo: fd.get('demo') || '',
+        createdAt: new Date(),
+        status: 'pending', // admin-only approval required
+      };
+
+      const fileInput = document.getElementById('image-input');
+      const imageFile = fileInput.files[0];
+
+      try {
+        await saveProjectSubmission(doc, imageFile);
+        statusEl.textContent = 'Submitted! Pending admin review.';
+        form.reset();
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Error: ' + (err.message || err);
+      }
+    });
+  </script>
+</body>
+</html>
