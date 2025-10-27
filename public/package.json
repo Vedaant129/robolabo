@@ -1,0 +1,14 @@
+{
+  "name": "robolabo",
+  "version": "1.0.0",
+  "description": "RoboLabo - The Future of Robotics & Innovation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Vedaant Patel",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
