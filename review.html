@@ -1,91 +1,81 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Review — RoboLabo Admin</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Review — RoboLabo</title>
+  <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
   <header class="site-header small">
-    <div class="brand">
-      <h1>Admin Review</h1>
-      <p class="tagline small">Approve or reject projects. Only the admin can change project status.</p>
-    </div>
-    <div class="header-actions">
-      <button id="btn-signin-3" class="btn outline">Sign In with Google</button>
-      <a href="index.html" class="btn outline">Back</a>
-    </div>
+    <div class="brand"><h1>Admin Review</h1><p class="tagline">Only admin can approve or reject submissions</p></div>
+    <div class="actions"><a class="btn" href="index.html">Home</a></div>
   </header>
 
   <main class="container">
-    <section>
-      <div id="pending-list" class="grid"></div>
+    <section id="pending-list" class="grid">
+      <p class="muted">Loading pending projects…</p>
     </section>
   </main>
 
-  <footer class="site-footer small">
-    <div>© 2025 RoboLabo</div>
-  </footer>
-
-  <script type="module" src="firebase.js"></script>
   <script type="module">
-    import { googleSignIn, currentUser, fetchPendingProjects, approveProject, rejectProject } from './firebase.js';
+    import { googleSignIn, onAuthChange, currentUser, fetchPendingProjects, approveProject, rejectProject, ADMIN_UID } from './firebase.js';
 
-    const signInBtn = document.getElementById('btn-signin-3');
     const pendingList = document.getElementById('pending-list');
 
-    signInBtn.addEventListener('click', async () => {
-      await googleSignIn();
-      const u = currentUser();
-      if (u) signInBtn.textContent = 'Signed: ' + (u.displayName || u.email);
-      loadPending();
+    async function loadPending() {
+      pendingList.innerHTML = '<p class="muted">Loading pending projects…</p>';
+      try {
+        const docs = await fetchPendingProjects();
+        if (!docs.length) { pendingList.innerHTML = '<p class="muted">No pending projects.</p>'; return; }
+        pendingList.innerHTML = '';
+        docs.forEach(d => {
+          const el = document.createElement('article');
+          el.className = 'card';
+          el.innerHTML = `
+            <div class="card-body">
+              <h3>${escapeHtml(d.title)}</h3>
+              <p>${escapeHtml(d.shortDesc)}</p>
+              <p class="muted">By: ${d.author?.name || 'Unknown'}</p>
+              <div class="meta-row">
+                <button class="btn primary approve">Approve</button>
+                <button class="btn outline reject">Reject</button>
+                <a class="link" href="${d.github || '#'}" target="_blank">GitHub</a>
+                <a class="link" href="${d.demo || '#'}" target="_blank">Demo</a>
+              </div>
+            </div>
+          `;
+          el.querySelector('.approve').addEventListener('click', async () => {
+            try { await approveProject(d.id); el.remove(); } catch (e) { alert(e.message); }
+          });
+          el.querySelector('.reject').addEventListener('click', async () => {
+            try { await rejectProject(d.id); el.remove(); } catch (e) { alert(e.message); }
+          });
+          pendingList.appendChild(el);
+        });
+      } catch (e) {
+        pendingList.innerHTML = '<p class="muted">Error loading pending projects.</p>';
+        console.error(e);
+      }
+    }
+
+    // must be admin
+    onAuthChange(async user => {
+      if (!user) {
+        try { await googleSignIn(); } catch {}
+      } else {
+        if (user.uid !== ADMIN_UID) {
+          pendingList.innerHTML = '<p class="muted">You are not the admin.</p>';
+          return;
+        }
+        loadPending();
+      }
     });
 
-    async function loadPending() {
-      pendingList.innerHTML = '';
-      const docs = await fetchPendingProjects();
-      if (!docs.length) {
-        pendingList.innerHTML = '<p class="muted">No pending projects.</p>';
-        return;
-      }
-      docs.forEach(d => {
-        const el = document.createElement('article');
-        el.className = 'card';
-        el.innerHTML = `
-          <h4>${escapeHtml(d.title)}</h4>
-          <p>${escapeHtml(d.shortDesc)}</p>
-          <div class="meta-row">
-            <button class="btn primary approve">Approve</button>
-            <button class="btn outline reject">Reject</button>
-            <a class="link" href="${d.github || '#'}" target="_blank">GitHub</a>
-            <a class="link" href="${d.demo || '#'}" target="_blank">Demo</a>
-          </div>
-        `;
-        el.querySelector('.approve').addEventListener('click', async () => {
-          try {
-            await approveProject(d.id);
-            el.remove();
-          } catch (err) { alert('Error: ' + err.message); }
-        });
-        el.querySelector('.reject').addEventListener('click', async () => {
-          try {
-            await rejectProject(d.id);
-            el.remove();
-          } catch (err) { alert('Error: ' + err.message); }
-        });
-        pendingList.appendChild(el);
-      });
+    function escapeHtml(s='') {
+      return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
     }
-
-    function escapeHtml(s) {
-      return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-    }
-
-    // try to auto-load if already signed in:
-    (async () => {
-      await loadPending();
-    })();
   </script>
 </body>
 </html>
+

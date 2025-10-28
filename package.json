@@ -1,23 +1,17 @@
 {
   "name": "robolabo",
-  "version": "1.0.0",
-  "description": "",
-  "main": "firebase.js",
+  "version": "4.9.0",
+  "description": "🤖 RoboLabo - The Cloud Command Center for Commander Vedaant's Robots",
+  "main": "server.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Vedaant129/robolabo.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/Vedaant129/robolabo/issues"
-  },
-  "homepage": "https://github.com/Vedaant129/robolabo#readme",
+  "author": "Commander Vedaant",
+  "license": "MIT",
   "dependencies": {
-    "express": "^5.1.0"
+    "express": "^4.19.2",
+    "cors": "^2.8.5"
   }
 }
+

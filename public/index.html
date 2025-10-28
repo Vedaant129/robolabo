@@ -1,14 +1,89 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RoboLabo</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RoboLabo — Where Circuits Come Alive!</title>
+  <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
-  <h1>🤖 Welcome to RoboLabo!</h1>
-  <p>Where robots and innovation meet — made by Commander Vedaant.</p>
-  <script src="script.js"></script>
+  <header class="site-header">
+    <div class="brand">
+      <h1>RoboLabo</h1>
+      <p class="tagline">Where Circuits Come Alive!</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="addProject.html">Add Project</a>
+      <a class="btn" href="review.html">Admin</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h2>Community Projects</h2>
+      <p>Only approved projects show here. Submit yours via Add Project.</p>
+    </section>
+
+    <section id="projects-grid" class="grid">
+      <p class="muted">Loading projects…</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>© 2025 Vedaant Patel — RoboLabo</div>
+    <div>@robolabo.onrender.com • Made on Raspberry Pi 4</div>
+  </footer>
+
+  <template id="project-card">
+    <article class="card">
+      <div class="card-media"><img src="" alt="project image"></div>
+      <div class="card-body">
+        <h3 class="title"></h3>
+        <p class="short"></p>
+        <div class="meta">
+          <span class="tag difficulty"></span>
+          <a class="link github" href="#" target="_blank">GitHub</a>
+          <a class="link demo" href="#" target="_blank">Demo</a>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script type="module">
+    import { fetchApprovedProjects } from './firebase.js';
+
+    const grid = document.getElementById('projects-grid');
+    const tpl = document.getElementById('project-card');
+
+    async function load() {
+      grid.innerHTML = '<p class="muted">Loading projects…</p>';
+      try {
+        const list = await fetchApprovedProjects();
+        if (!list.length) {
+          grid.innerHTML = '<p class="muted">No projects yet — be the first to submit!</p>';
+          return;
+        }
+        grid.innerHTML = '';
+        list.forEach(p => {
+          const node = tpl.content.cloneNode(true);
+          node.querySelector('img').src = p.imageURL || 'https://via.placeholder.com/600x300?text=RoboLabo';
+          node.querySelector('img').alt = p.title;
+          node.querySelector('.title').textContent = p.title;
+          node.querySelector('.short').textContent = p.shortDesc || '';
+          node.querySelector('.difficulty').textContent = p.difficulty || '—';
+          const gh = node.querySelector('.github');
+          const dm = node.querySelector('.demo');
+          if (p.github) { gh.href = p.github; } else gh.style.display = 'none';
+          if (p.demo) { dm.href = p.demo; } else dm.style.display = 'none';
+          grid.appendChild(node);
+        });
+      } catch (e) {
+        grid.innerHTML = '<p class="muted">Error loading projects.</p>';
+        console.error(e);
+      }
+    }
+    load();
+  </script>
 </body>
 </html>
+
